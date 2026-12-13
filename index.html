@@ -115,10 +115,18 @@ fields.forEach(el=>{const v=localStorage.getItem(KEY+el.id);
   if(el.id==='w4_summary')words();});});
 words();
 const tagOf=id=>{const v=(document.getElementById(id)||{}).value||'';return v.trim().replace(/[^A-Za-z0-9]+/g,'_');};
-function printTabs(cls,title,nobreak){saveAll();fields.forEach(mirror);const old=document.title;document.title=title;
+// Some browsers (Safari) return from window.print() before the print sheet takes its snapshot, so the
+// page must stay in its "this part only" state until the person is back on the page (PI bug report, 2026-12-13).
+let printReset=null;
+function printTabs(cls,title,nobreak){if(printReset)printReset();saveAll();fields.forEach(mirror);const old=document.title;
+ document.body.classList.remove('partial','nobreak');document.querySelectorAll('.pp').forEach(t=>t.classList.remove('pp'));
+ document.title=title;
  if(cls){document.body.classList.add('partial');cls.forEach(c=>document.querySelector('.tab.'+c).classList.add('pp'));}
- document.body.classList.toggle('nobreak',!!nobreak);window.print();
- document.body.classList.remove('partial','nobreak');document.querySelectorAll('.pp').forEach(t=>t.classList.remove('pp'));document.title=old;}
+ document.body.classList.toggle('nobreak',!!nobreak);
+ printReset=()=>{document.body.classList.remove('partial','nobreak');document.querySelectorAll('.pp').forEach(t=>t.classList.remove('pp'));
+   document.title=old;['pointerdown','keydown'].forEach(e=>document.removeEventListener(e,printReset,true));printReset=null;};
+ setTimeout(()=>['pointerdown','keydown'].forEach(e=>document.addEventListener(e,printReset,true)),0);
+ window.print();}
 function backupDown(){saveAll();const o={};Object.keys(localStorage).filter(k=>k.startsWith(KEY)).forEach(k=>o[k]=localStorage.getItem(k));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));
  a.download='My_answers'+(tagOf('name')?'_'+tagOf('name'):'')+'.json';a.click();URL.revokeObjectURL(a.href);
